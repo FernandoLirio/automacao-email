@@ -1,0 +1,50 @@
+name: Monitorar retornos de vagas
+
+on:
+  schedule:
+    # A cada 30 minutos, fora da hora cheia, quando o GitHub atrasa mais.
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Reler os últimos N dias (vazio = só os e-mails novos)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  monitorar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Guarda só o número do último e-mail lido em cada conta.
+      - uses: actions/cache/restore@v6
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: estado-
+
+      - name: Verificar e-mails
+        run: python3 monitor.py
+        env:
+          GMAIL_1_USER: ${{ secrets.GMAIL_1_USER }}
+          GMAIL_1_APP_PASSWORD: ${{ secrets.GMAIL_1_APP_PASSWORD }}
+          GMAIL_2_USER: ${{ secrets.GMAIL_2_USER }}
+          GMAIL_2_APP_PASSWORD: ${{ secrets.GMAIL_2_APP_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DIAS: ${{ inputs.dias }}
+
+      - uses: actions/cache/save@v6
+        if: always() && hashFiles('estado/estado.json') != ''
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}-${{ github.run_attempt }}
