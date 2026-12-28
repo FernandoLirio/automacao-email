@@ -14,9 +14,9 @@ Roda no GitHub Actions, com o computador desligado. A caixa de e-mail é aberta 
 
 **Não escreva senhas em nenhum arquivo desta pasta.** Elas ficam só nos segredos do GitHub.
 
-### 1. Repositório privado
+### 1. Repositório público ou privado
 
-No repositório, em **Settings > General**, no fim da página, confira se a visibilidade é **Private**.
+Funciona dos dois jeitos. Em um repositório público, qualquer pessoa vê o código e os registros de execução, que mostram só quantos e-mails foram lidos e quantos avisos foram enviados. Os segredos, os endereços e o conteúdo dos e-mails não aparecem.
 
 ### 2. Senha de app do Gmail (repita nas duas contas)
 
@@ -53,17 +53,21 @@ Para testar com e-mails mais antigos, preencha o campo de dias (até 60). Os avi
 
 ## Custo
 
-O plano gratuito do GitHub inclui US$ 12 por mês de uso em repositórios privados. Rodando a cada 30 minutos são cerca de 1.490 execuções por mês, ou US$ 9 se cada uma durar menos de 1 minuto. Sem forma de pagamento cadastrada, o GitHub bloqueia o uso ao atingir o limite, em vez de cobrar. O bot do Telegram é gratuito.
+O bot do Telegram é gratuito. No GitHub Actions:
+
+- **Repositório público:** uso gratuito nas máquinas padrão, que são as usadas aqui.
+- **Repositório privado:** o plano gratuito inclui US$ 12 por mês. Rodando a cada 30 minutos são cerca de 1.490 execuções por mês, ou US$ 9 se cada uma durar menos de 1 minuto. Sem forma de pagamento cadastrada, o GitHub bloqueia o uso ao atingir o limite, em vez de cobrar.
 
 ## Ajustes
 
 - **Filtro:** listas no começo de `classificador.py`.
-- **Frequência:** linha `cron` em `.github/workflows/monitor.yml`. Mais que a cada 30 minutos pode passar do limite gratuito.
+- **Frequência:** linha `cron` em `.github/workflows/monitor.yml`. Em repositório privado, mais que a cada 30 minutos pode passar do limite gratuito.
 - **Testes:** `python -m unittest discover testes`
 
 ## Limites
 
 - O GitHub pode atrasar execuções agendadas em horários de pico.
+- Em repositório público, o GitHub desativa o agendamento após 60 dias sem atividade no repositório. Para religar, abra a página do fluxo em **Actions** e clique em **Enable workflow**.
 - A pasta Spam não é lida.
 - O filtro usa palavras-chave em português e inglês, então pode errar.
 - Se uma execução falhar, o GitHub avisa por e-mail, e a próxima retoma de onde parou.
