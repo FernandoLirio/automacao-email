@@ -265,11 +265,9 @@ def ler_estado():
 
 def main():
     contas = ler_contas()
-    faltando = [
-        f"GMAIL_{n}_{campo}"
-        for n, (_, usuario, senha) in enumerate(contas, 1)
-        for campo, valor in (("USER", usuario), ("APP_PASSWORD", senha)) if not valor
-    ] + [v for v in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID") if not os.environ.get(v, "").strip()]
+    # Uma conta sem endereço ou sem senha é pulada; as outras continuam.
+    completas = [c for c in contas if c[1] and c[2]]
+    faltando = ([] if completas else ["GMAIL_1_USER e GMAIL_1_APP_PASSWORD"]) + [v for v in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID") if not os.environ.get(v, "").strip()]
     if faltando:
         print("ERRO: faltam estes segredos: " + ", ".join(faltando))
         return 1
@@ -283,8 +281,8 @@ def main():
     dias = min(int(texto_dias or 0), MAX_DIAS)
 
     estado = ler_estado()
-    primeira_vez = not estado
-    meus_enderecos = {usuario for _, usuario, _ in contas}
+    conta_nova = False
+    meus_enderecos = {usuario for _, usuario, _ in contas if usuario}
 
     def salvar():
         os.makedirs(os.path.dirname(ARQUIVO_ESTADO) or ".", exist_ok=True)
@@ -293,12 +291,18 @@ def main():
 
     falhas, resumo = 0, []
     for chave, usuario, senha in contas:
+        if not (usuario and senha):
+            print(f"{chave}: sem endereço ou senha de app cadastrados, não verificada")
+            resumo.append(f"{chave}: ainda não configurada, não verificada.")
+            continue
         imap = None
         try:
             imap = conectar(usuario, senha)
+            nova = chave not in estado
             lidos, avisos = verificar_conta(
                 imap, usuario, meus_enderecos, estado.setdefault(chave, {}), dias, salvar
             )
+            conta_nova = conta_nova or nova
             print(f"{chave}: {lidos} e-mails lidos, {avisos} avisos enviados")
             resumo.append(f"{usuario}: {lidos} e-mails lidos, {avisos} retornos")
         except ErroDeConfiguracao as erro:
@@ -316,11 +320,10 @@ def main():
                 except (OSError, imaplib.IMAP4.error):
                     pass
 
-    if primeira_vez or dias:
+    # Resumo só ao ligar uma conta ou ao rodar pelo botão, não a cada 30 minutos.
+    if conta_nova or dias or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         try:
-            enviar_telegram(html.escape(
-                f"🤖 Verificação dos últimos {dias or DIAS_PRIMEIRA_VEZ} dias concluída.\n" + "\n".join(resumo)
-            ))
+            enviar_telegram(html.escape("🤖 Verificação concluída.\n" + "\n".join(resumo)))
         except ErroDeConfiguracao as erro:
             falhas += 1
             print(f"ERRO: {erro}")

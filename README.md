@@ -34,7 +34,7 @@ A senha de app dá acesso à conta de e-mail. Para cancelar, remova-a nessa mesm
 
 ### 4. Segredos no GitHub
 
-Em **Settings > Secrets and variables > Actions > New repository secret**, crie os seis:
+Em **Settings > Secrets and variables > Actions > New repository secret**, crie os seis. Se só uma conta estiver pronta, crie os dois dela e os dois do Telegram: a outra é pulada até você cadastrar.
 
 | Nome | Valor |
 | --- | --- |

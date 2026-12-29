@@ -55,6 +55,7 @@ class TesteMonitor(unittest.TestCase):
             "GMAIL_1_USER": "a@gmail.com", "GMAIL_1_APP_PASSWORD": "aaaa bbbb",
             "GMAIL_2_USER": "b@gmail.com", "GMAIL_2_APP_PASSWORD": "x",
             "TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "1", "DIAS": "",
+            "GITHUB_EVENT_NAME": "schedule",
         }
         for alvo in (
             mock.patch.dict(os.environ, ambiente),
@@ -102,10 +103,26 @@ class TesteMonitor(unittest.TestCase):
         with open(monitor.ARQUIVO_ESTADO) as arquivo:
             self.assertEqual(monitor.json.load(arquivo)["conta2"]["ultimo"], 899)
 
-    def test_segredo_ausente(self):
-        os.environ["GMAIL_2_USER"] = ""
+    def test_funciona_com_uma_conta_e_aceita_a_outra_depois(self):
+        os.environ["GMAIL_2_APP_PASSWORD"] = ""
+        self.assertEqual(self.rodar(), 0)
+        self.assertIn("conta2: ainda não configurada", self.enviados[-1])
+        self.rodar()
+        self.assertEqual(len(self.enviados), 2)  # sem resumo repetido
+        os.environ["GMAIL_2_APP_PASSWORD"] = "x"
+        self.rodar()
+        self.assertIn("b@gmail.com: 0 e-mails lidos", self.enviados[-1])
+
+    def test_nenhuma_conta_configurada(self):
+        os.environ["GMAIL_1_APP_PASSWORD"] = os.environ["GMAIL_2_APP_PASSWORD"] = ""
         self.assertEqual(self.rodar(), 1)
         self.assertEqual(self.enviados, [])
+
+    def test_rodar_pelo_botao_sempre_manda_resumo(self):
+        self.rodar()
+        os.environ["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.rodar()
+        self.assertEqual(len(self.enviados), 3)
 
 
 if __name__ == "__main__":
